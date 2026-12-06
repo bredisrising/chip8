@@ -4,43 +4,43 @@
 
 #include <SDL3/SDL.h>
 
+#include "config.hpp"
 #include "instructions.hpp"
 
 using namespace std;
 
-constexpr int MEMORY_SIZE = 4096;
 
-constexpr int DISPLAY_WIDTH = 64;
-constexpr int DISPLAY_HEIGHT = 32;
-
-constexpr int DISPLAY_MULTIPLIER = 10;
-
-constexpr int REAL_DISPLAY_WIDTH = DISPLAY_WIDTH * DISPLAY_MULTIPLIER;
-constexpr int REAL_DISPLAY_HEIGHT = DISPLAY_HEIGHT * DISPLAY_MULTIPLIER;
-constexpr int NUM_PIXELS = REAL_DISPLAY_WIDTH * REAL_DISPLAY_HEIGHT;
-
-
-uint8_t memory[4096]; 
+uint8_t memory[MEMORY_SIZE]; 
 uint8_t V[16];
 
 uint16_t I;
 
-uint16_t PC = 0;
+uint16_t PC = PROGRAM_START;
 uint8_t SP = 0;
 
 uint16_t stack[16];
 
 uint32_t display_pixels[DISPLAY_WIDTH * DISPLAY_HEIGHT];
 
+void print_display() {
+    for (int i = 0; i < DISPLAY_HEIGHT; i++) {
+        for (int j = 0; j < DISPLAY_WIDTH; j++) {
+            cout << display_pixels[i * DISPLAY_WIDTH + j] << " ";
+        }
+        cout << endl;
+    }
+}
+
 void cycle(Uint32* pixels) { 
     uint16_t opcode = (memory[PC] << 8) | memory[PC + 1];
+    cout << "Attempting execute opcode: " << showbase << hex << opcode << endl;
 
     switch(opcode) {
-        case 0x00E0:
+        case 0x00E0: // clear display
             clear_display(pixels, NUM_PIXELS);
             PC += 2;
             return;
-        case 0x00EE:
+        case 0x00EE: // return subroutine
             return_subroutine(stack, &SP, &PC);
             PC += 2;
             return;
@@ -48,23 +48,29 @@ void cycle(Uint32* pixels) {
     }
     
     
-    // jump
-    if ((opcode & 0xF000) == 0x1000) {
+    if ((opcode & 0xF000) == 0x1000) { // jump
         jump(opcode & 0x0FFF, &PC);
         return;
-    } else if ((opcode & 0xF000) == 0x2000) {
+    } else if ((opcode & 0xF000) == 0x2000) { // call subroutine
         call_subroutine(stack, &SP, &PC, opcode & 0x0FFF);
         return;
-    } else if ((opcode & 0xF000) == 0x6000) {
-        V[opcode & 0x0F00] = opcode & 0x00FF; 
+    } else if ((opcode & 0xF000) == 0x6000) { // set Vx = kk
+        uint8_t x = (opcode >> 16) & 0xF;
+        printf("Set V[%d] = %d\n", x, opcode & 0x00FF);
+        V[x] = opcode & 0x00FF; 
         PC += 2;
         return;
-    } else if ((opcode & 0xF000) == 0xA000) {
+    } else if ((opcode & 0xF000) == 0xA000) { // Set I = nnn
+        printf("Set I = %d\n", opcode & 0x0FFF);
         I = opcode & 0x0FFF;
         PC += 2;
         return;
-    } else if ((opcode & 0xF000) == 0xD015) {
-        display_sprite(pixels, V[opcode & 0x0F00], V[opcode & 0x00F0], memory, opcode & 0x000F, I); 
+    } else if ((opcode & 0xF000) == 0xD000) { // display sprite
+        int x = V[(opcode >> 16) & 0xF];
+        int y = V[(opcode >> 8) & 0xF];
+        int n = opcode & 0x000F; 
+        display_sprite(pixels, x, y, memory, n, I); 
+        PC += 2;
         return;
     }
 
@@ -80,7 +86,8 @@ int main(int argc, char* argv[]) {
    
     ifstream program(argv[1], std::ios::binary); 
 
-    program.read(reinterpret_cast<char*>(memory), sizeof(memory));
+    // doing something bad here probably
+    program.read(reinterpret_cast<char*>(memory) + PROGRAM_START, MEMORY_SIZE - PROGRAM_START);
 
     streamsize bytes_read = program.gcount();
     long long program_size = (long long) bytes_read; 
@@ -92,9 +99,11 @@ int main(int argc, char* argv[]) {
 
     SDL_Event event;
 
+
+    // use this later to  reduce the number of display updates
     bool update_display_flag = false;
 
-    while (PC < program_size) {
+    while (PC < program_size + PROGRAM_START) {
         SDL_Surface* surface = SDL_GetWindowSurface(window);
         if (surface) {
             if (SDL_MUSTLOCK(surface)) {
@@ -104,14 +113,33 @@ int main(int argc, char* argv[]) {
 
             Uint32* pixels = (Uint32*)surface->pixels;
             cycle(display_pixels);
-            
-            //for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++) {
-            //    for (int y = 0; y < DISPLAY_MULTIPLIER; y++) {
-            //        for (int x = 0; x < DISPLAY_MULTIPLIER; x++) {
-            //            pixels[i * DISPLAY_MULTIPLIER + y * REAL_DISPLAY_WIDTH + x] = display_pixels[i]; 
-            //        }
-            //    }
-            //}
+
+
+            // Scale the 64x32 CHIP-8 display up to the window surface: each
+            // CHIP-8 pixel becomes a DISPLAY_MULTIPLIER x DISPLAY_MULTIPLIER block.
+            //
+            // A surface row is surface->pitch BYTES long, which can be more than
+            // width * 4 (padding), so each row is located with pitch, not width.
+            // SDL_MapSurfaceRGB gives the right bit pattern for the surface's format.
+            const Uint32 on_color = SDL_MapSurfaceRGB(surface, 255, 255, 255);
+            const Uint32 off_color = SDL_MapSurfaceRGB(surface, 0, 0, 0);
+
+            for (int cy = 0; cy < DISPLAY_HEIGHT; cy++) {          // CHIP-8 row
+                for (int cx = 0; cx < DISPLAY_WIDTH; cx++) {       // CHIP-8 column
+                    // lowest bit of the display buffer entry = pixel on/off
+                    bool on = display_pixels[cy * DISPLAY_WIDTH + cx] & 1;
+                    Uint32 color = on ? on_color : off_color;
+
+                    for (int dy = 0; dy < DISPLAY_MULTIPLIER; dy++) {
+                        int real_y = cy * DISPLAY_MULTIPLIER + dy;
+                        Uint32* row = (Uint32*)((Uint8*)pixels + real_y * surface->pitch);
+
+                        for (int dx = 0; dx < DISPLAY_MULTIPLIER; dx++) {
+                            row[cx * DISPLAY_MULTIPLIER + dx] = color;
+                        }
+                    }
+                }
+            }
 
 
             if (SDL_MUSTLOCK(surface)) {
@@ -124,7 +152,7 @@ int main(int argc, char* argv[]) {
         
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
-                PC = program_size + 1; 
+                PC = program_size +PROGRAM_START + 1; 
             }
         }
     }
