@@ -32,6 +32,7 @@ void add_to_vx(instruction_args &args);
 void or_v(instruction_args &args);
 void and_v(instruction_args &args);
 void xor_v(instruction_args &args);
+void add_v(instruction_args &args);
 void set_i(instruction_args &args);
 void display_sprite(instruction_args &args);
 

@@ -78,7 +78,14 @@ void cycle(Uint32* pixels) {
             add_to_vx(is_args); return; 
         case 0x8000:
             switch(opcode & 0x000F) {
-                             
+                case 1:
+                    or_v(is_args); return;           
+                case 2:
+                    and_v(is_args); return;
+                case 3: 
+                    xor_v(is_args); return;
+                case 4:
+                    add_v(is_args); return;
             }
             return;
         case 0xA000:

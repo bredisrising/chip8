@@ -128,13 +128,29 @@ void add_v(instruction_args &args) {
     uint8_t x = (args.opcode & 0x0F00) >> 8;
     uint8_t y = (args.opcode & 0x00F0) >> 4;
 
-    uint32_t added = args.V[x] + args.V[y];
+    uint16_t sum = args.V[x] + args.V[y];
     
-    args.V[15] = added & 0xFF0000; // carry i think? 
-    args.V[x] = added & 0xFFFF;
+    args.V[x] = sum & 0xFF;
+    args.V[15] = (sum > 0xFF) ? 1 : 0;
 
     args.PC += 2;
 }
+
+// 8xy5 - SUB Vx, Vy
+// void add_v(instruction_args &args) {
+//     uint8_t x = (args.opcode & 0x0F00) >> 8;
+//     uint8_t y = (args.opcode & 0x00F0) >> 4;
+
+//     uint16_t sum = args.V[x] + args.V[y];
+    
+//     args.V[x] = sum & 0xFF;
+//     args.V[15] = (sum > 0xFF) ? 1 : 0;
+
+//     args.PC += 2;
+// }
+
+// 9xy0 - SNE Vx, Vy
+// void 
 
 
 
