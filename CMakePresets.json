@@ -1,0 +1,25 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug (conda env main)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "environment": {
+        "CONDA_ENV": "$env{HOME}/miniforge3/envs/main"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "$env{CONDA_ENV}/bin/x86_64-conda-linux-gnu-c++",
+        "CMAKE_MAKE_PROGRAM": "$env{CONDA_ENV}/bin/ninja",
+        "CMAKE_PREFIX_PATH": "$env{CONDA_ENV}",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" }
+  ]
+}

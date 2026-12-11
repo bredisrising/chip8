@@ -22,6 +22,17 @@ uint16_t stack[16];
 
 uint32_t display_pixels[DISPLAY_WIDTH * DISPLAY_HEIGHT];
 
+instruction_args is_args = {
+    0, 
+    PC, 
+    SP,
+    V,
+    I,
+    stack,
+    memory,
+    display_pixels 
+};
+
 void print_display() {
     for (int i = 0; i < DISPLAY_HEIGHT; i++) {
         for (int j = 0; j < DISPLAY_WIDTH; j++) {
@@ -35,44 +46,70 @@ void cycle(Uint32* pixels) {
     uint16_t opcode = (memory[PC] << 8) | memory[PC + 1];
     cout << "Attempting execute opcode: " << showbase << hex << opcode << endl;
 
-    switch(opcode) {
-        case 0x00E0: // clear display
-            clear_display(pixels, NUM_PIXELS);
-            PC += 2;
+    is_args.opcode = opcode;
+
+    switch(opcode & 0xF000) {
+        case 0x0000:
+            if (opcode == 0x00E0)
+                clear_display(is_args);
+            else if (opcode == 0x00EE)
+                return_subroutine(is_args);
+            return; 
+        
+        case 0x1000:
+            jump(is_args); return;
+        case 0x2000:
+            call_subroutine(is_args); return; 
+        case 0x3000:
+            skip_next(is_args); return;
+        case 0x4000:
+            not_skip_next(is_args); return; 
+        case 0x5000:
+            skip_if_cmp_v(is_args); return; 
+        case 0x6000:
+            set_vx(is_args); return;
+        case 0x7000:
+            add_to_vx(is_args); return; 
+        case 0x8000:
+            switch(opcode & 0x000F) {
+                             
+            }
             return;
-        case 0x00EE: // return subroutine
-            return_subroutine(stack, &SP, &PC);
-            PC += 2;
-            return;
-                
+        case 0xA000:
+            set_i(is_args); return; 
+        case 0xD000:
+            display_sprite(is_args); return;
+        default:
+            cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
+            
     }
     
     
-    if ((opcode & 0xF000) == 0x1000) { // jump
-        jump(opcode & 0x0FFF, &PC);
-        return;
-    } else if ((opcode & 0xF000) == 0x2000) { // call subroutine
-        call_subroutine(stack, &SP, &PC, opcode & 0x0FFF);
-        return;
-    } else if ((opcode & 0xF000) == 0x6000) { // set Vx = kk
-        uint8_t x = (opcode >> 16) & 0xF;
-        printf("Set V[%d] = %d\n", x, opcode & 0x00FF);
-        V[x] = opcode & 0x00FF; 
-        PC += 2;
-        return;
-    } else if ((opcode & 0xF000) == 0xA000) { // Set I = nnn
-        printf("Set I = %d\n", opcode & 0x0FFF);
-        I = opcode & 0x0FFF;
-        PC += 2;
-        return;
-    } else if ((opcode & 0xF000) == 0xD000) { // display sprite
-        int x = V[(opcode >> 16) & 0xF];
-        int y = V[(opcode >> 8) & 0xF];
-        int n = opcode & 0x000F; 
-        display_sprite(pixels, x, y, memory, n, I); 
-        PC += 2;
-        return;
-    }
+    // if ((opcode & 0xF000) == 0x1000) { // jump
+    //     jump(opcode & 0x0FFF, &PC);
+    //     return;
+    // } else if ((opcode & 0xF000) == 0x2000) { // call subroutine
+    //     call_subroutine(stack, &SP, &PC, opcode & 0x0FFF);
+    //     return;
+    // } else if ((opcode & 0xF000) == 0x6000) { // set Vx = kk
+    //     uint8_t x = (opcode >> 16) & 0xF;
+    //     printf("Set V[%d] = %d\n", x, opcode & 0x00FF);
+    //     V[x] = opcode & 0x00FF; 
+    //     PC += 2;
+    //     return;
+    // } else if ((opcode & 0xF000) == 0xA000) { // Set I = nnn
+    //     printf("Set I = %d\n", opcode & 0x0FFF);
+    //     I = opcode & 0x0FFF;
+    //     PC += 2;
+    //     return;
+    // } else if ((opcode & 0xF000) == 0xD000) { // display sprite
+    //     int x = V[(opcode >> 16) & 0xF];
+    //     int y = V[(opcode >> 8) & 0xF];
+    //     int n = opcode & 0x000F; 
+    //     display_sprite(pixels, x, y, memory, n, I); 
+    //     PC += 2;
+    //     return;
+    // }
 
     
     cout << "Opcode not implemented: " << showbase << hex << opcode << endl;

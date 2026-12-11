@@ -4,42 +4,163 @@
 
 using namespace std;
 
-void jump(uint16_t mem_address, uint16_t* PC) {
-    cout << "jump: " << showbase << hex << mem_address << endl;
-    (*PC) = mem_address; 
-
-}
-
-void return_subroutine(uint16_t* stack, uint8_t* SP, uint16_t* PC) {
-    cout << "return_subroutine: " << endl;
-    (*PC) = stack[*SP]; 
-    SP -= 1;
-}
-
-void call_subroutine(uint16_t* stack, uint8_t* SP, uint16_t* PC, uint16_t location) {
-    cout << "call_subroutine: " << showbase << hex << location << endl;
-    SP += 1;
-    stack[*SP] = *PC;
-    (*PC) = location;
-
-}
+// IMPLEMENTED
 
 
-void clear_display(uint32_t* pixels, int n) {
+
+// 00E0 - CLS
+void clear_display(instruction_args &args) {
     cout << "clear_display" << endl;
-    for (int i = 0; i < n; i++) {
-        pixels[i] = 0xFF000000;
+    for (int i = 0; i < NUM_PIXELS; i++) {
+        args.pixels[i] = 0xFF000000;
+    }
+    args.PC += 2;
+}
+
+// 00EE - RET
+void return_subroutine(instruction_args &args) {
+    cout << "return_subroutine: " << endl;
+    args.PC = args.stack[args.SP]; 
+    args.SP -= 1;
+    args.PC += 2;
+}
+
+// 1nnn - JP addr
+void jump(instruction_args &args) {
+    uint16_t mem_addr = args.opcode & 0xFFF;
+
+    cout << "jump: " << showbase << hex << mem_addr << endl;
+    args.PC = mem_addr;
+}
+
+// 2nnn - CALL addr
+void call_subroutine(instruction_args &args) {
+    uint16_t location = args.opcode & 0x0FFF;
+    cout << "call_subroutine: " << showbase << hex << location << endl;
+    args.SP += 1;
+    args.stack[args.SP] = args.PC;
+    args.PC = location;
+}
+
+// 3xkk - SE Vx, byte
+void skip_next(instruction_args &args) {
+    uint8_t kk = args.opcode & 0x00FF;
+
+    if (kk == args.V[(args.opcode & 0x0F00) >> 16]) {
+        args.PC += 2;
     }
 
+    args.PC += 2;
 }
 
-void display_sprite(uint32_t* pixels, int x, int y, uint8_t* memory, int n, uint16_t I) {
+// 4xkk - SE Vx, byte
+void not_skip_next(instruction_args &args) {
+    uint8_t kk = args.opcode & 0x00FF;
+
+    if (kk != args.V[(args.opcode & 0x0F00) >> 16]) {
+        args.PC += 2;
+    }
+
+    args.PC += 2;
+}
+
+// 5xy0 - SE Vx, Vy 
+void skip_if_cmp_v(instruction_args &args) {
+    uint8_t Vx = (args.opcode & 0x0F00) >> 16;
+    uint8_t Vy = (args.opcode & 0x00F0) >> 8;
+
+    if (Vx == Vy) {
+        args.PC += 2;
+    }
+
+    args.PC += 2;
+}
+
+
+// 6xkk - LD Vx, byte
+void set_vx(instruction_args &args) {
+    uint8_t x = (args.opcode >> 16) & 0xF;
+    printf("Set V[%d] = %d\n", x, args.opcode & 0x00FF);
+    args.V[x] = args.opcode & 0x00FF;
+    args.PC += 2;
+}
+
+// 7xkk - ADD Vx, byte
+void add_to_vx(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 16;
+    args.V[x] = args.V[x] + (args.opcode & 0xFF);
+
+    args.PC += 2;
+}
+
+// 8xy1 - OR
+void or_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 16;
+    uint8_t y = (args.opcode & 0x00F0) >> 8;
+
+    args.V[x] = args.V[x] | args.V[y];
+
+    args.PC += 2;
+}
+
+// 8xy2 - AND
+void and_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 16;
+    uint8_t y = (args.opcode & 0x00F0) >> 8;
+
+    args.V[x] = args.V[x] & args.V[y];
+
+    args.PC += 2;
+}
+
+// 8xy3 XOR Vx, Vy
+void xor_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 16;
+    uint8_t y = (args.opcode & 0x00F0) >> 8;
+
+    args.V[x] = args.V[x] ^ args.V[y];
+
+    args.PC += 2;
+}
+
+// 8xy4 - ADD Vx, Vy
+void add_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 16;
+    uint8_t y = (args.opcode & 0x00F0) >> 8;
+
+    uint32_t added = args.V[x] + args.V[y];
+    
+    args.V[15] = added & 0xFF0000; // carry i think? 
+    args.V[x] = added & 0xFFFF;
+
+    args.PC += 2;
+}
+
+
+
+// Annn - LD I, addr
+void set_i(instruction_args &args) {
+    printf("Set I = %d\n", args.opcode & 0x0FFF);
+    args.I = args.opcode & 0x0FFF;
+    args.PC += 2;
+}
+
+// Dxyn - DRW, Vx, Vy, nibble
+void display_sprite(instruction_args &args) {
     cout << "display_sprite" << endl;
+
+    int x = args.V[(args.opcode >> 16) & 0xF];
+    int y = args.V[(args.opcode >> 8) & 0xF];
+    int n = args.opcode & 0x000F;    
+
     for (int i = 0; i < n; i++) {
         int index = (y + i) * DISPLAY_WIDTH + x;
 
         for (int j = 0; j < 8; j++) {
-            pixels[index + j] = ((memory[I + i] >> j) & 1) ^ pixels[index + j];
+            args.pixels[index + j] = ((args.memory[args.I + i] >> j) & 1) ^ args.pixels[index + j];
         }
     }
+
+    args.PC += 2;
 }
+
