@@ -22,6 +22,12 @@ uint16_t stack[16];
 
 uint32_t display_pixels[DISPLAY_WIDTH * DISPLAY_HEIGHT];
 
+
+// TODO
+// cout every instruction will obviously slow things down
+// we should have a DEBUG way maybe a #define? 
+// no - it is ideally a launch flag
+
 instruction_args is_args = {
     0, 
     PC, 
