@@ -1,6 +1,7 @@
 #include <iostream>
 #include <cstdint>
 #include <fstream>
+#include <chrono>
 
 #include <SDL3/SDL.h>
 
@@ -8,19 +9,26 @@
 #include "instructions.hpp"
 
 using namespace std;
-
+using Clock = chrono::steady_clock;
 
 uint8_t memory[MEMORY_SIZE]; 
 uint8_t V[16];
 
 uint16_t I;
-
 uint16_t PC = PROGRAM_START;
 uint8_t SP = 0;
 
 uint16_t stack[16];
 
+Clock::time_point DT_last = Clock::now();
+uint8_t DT;
+
+Clock::time_point ST_last = Clock::now();
+uint8_t ST;
+
+
 uint32_t display_pixels[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+
 
 
 // TODO
@@ -49,7 +57,7 @@ void print_display() {
 }
 
 
-void run() { 
+void run_instruction() { 
     uint16_t opcode = (memory[PC] << 8) | memory[PC + 1];
     cout << "Attempting execute opcode: " << showbase << hex << opcode << endl;
 
@@ -127,6 +135,16 @@ void run() {
 
     
     cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
+}
+
+void run() {
+    run_instruction();
+
+    double elapsed = chrono::duration<double>(Clock::now() - DT_last).count();
+    if (DT > 0 && elapsed > (1.0/60.0)) {
+        DT_last = Clock::now();
+        DT -= 1;
+    }
 }
 
 int main(int argc, char* argv[]) {
