@@ -150,7 +150,16 @@ void add_v(instruction_args &args) {
 // }
 
 // 9xy0 - SNE Vx, Vy
-// void 
+void skip_next_if_not_vx_vy(instruction_args &args) {
+    uint8_t vx = args.V[(args.opcode >> 8) & 0xF];
+    uint8_t vy = args.V[(args.opcode >> 4) & 0xF];
+
+    if (vx != vy) {
+        args.PC += 2;
+    }
+
+    args.PC += 2;
+}
 
 
 

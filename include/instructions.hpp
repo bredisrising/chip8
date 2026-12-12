@@ -35,6 +35,7 @@ void or_v(instruction_args &args);
 void and_v(instruction_args &args);
 void xor_v(instruction_args &args);
 void add_v(instruction_args &args);
+void skip_next_if_not_vx_vy(instruction_args &args);
 void set_i(instruction_args &args);
 void display_sprite(instruction_args &args);
 void set_vx_to_dt(instruction_args &args);
