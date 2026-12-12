@@ -46,7 +46,7 @@ void call_subroutine(instruction_args &args) {
 void skip_next(instruction_args &args) {
     uint8_t kk = args.opcode & 0x00FF;
 
-    if (kk == args.V[(args.opcode & 0x0F00) >> 16]) {
+    if (kk == args.V[(args.opcode & 0x0F00) >> 8]) {
         args.PC += 2;
     }
 
@@ -57,7 +57,7 @@ void skip_next(instruction_args &args) {
 void not_skip_next(instruction_args &args) {
     uint8_t kk = args.opcode & 0x00FF;
 
-    if (kk != args.V[(args.opcode & 0x0F00) >> 16]) {
+    if (kk != args.V[(args.opcode & 0x0F00) >> 8]) {
         args.PC += 2;
     }
 
@@ -187,6 +187,11 @@ void display_sprite(instruction_args &args) {
         int index = (y + i) * DISPLAY_WIDTH + x;
 
         for (int j = 0; j < 8; j++) {
+
+            if ((((args.memory[args.I + i] >> (7 - j)) & 1) & args.pixels[index + j]) == 0x1) {
+                args.V[15] = 1;
+            }
+
             args.pixels[index + j] = ((args.memory[args.I + i] >> (7 - j)) & 1) ^ args.pixels[index + j];
         }
     }

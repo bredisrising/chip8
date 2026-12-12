@@ -123,13 +123,19 @@ void run_instruction() {
 }
 
 void run() {
-    run_instruction();
+    // run_instruction();
 
     auto now = Clock::now();
-    if (DT > 0 && now - DT_last >= chrono::duration<double>(1.0 / 60.0)) {
+    if (now - DT_last >= chrono::duration<double>(1.0 / 5.0)) {
+        run_instruction();
         DT_last = Clock::now();
-        DT -= 1;
     }
+
+    // auto now = Clock::now();
+    // if (DT > 0 && now - DT_last >= chrono::duration<double>(1.0 / 60.0)) {
+    //     DT_last = Clock::now();
+    //     DT -= 1;
+    // }
 }
 
 int main(int argc, char* argv[]) {
