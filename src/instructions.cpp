@@ -161,6 +161,17 @@ void set_i(instruction_args &args) {
     args.PC += 2;
 }
 
+// Bnnn - JP V0, addr
+void jump_to_location_plus(instruction_args &args) {
+    uint16_t location = args.opcode & 0xFFF;
+    location = location + args.V[0];
+
+    args.PC = location;
+}
+
+// Cxkk - RND Vx, byte
+
+
 // Dxyn - DRW, Vx, Vy, nibble
 // TODO:
 // still need to add Vx collision flag

@@ -48,7 +48,8 @@ void print_display() {
     }
 }
 
-void cycle(Uint32* pixels) { 
+
+void run() { 
     uint16_t opcode = (memory[PC] << 8) | memory[PC + 1];
     cout << "Attempting execute opcode: " << showbase << hex << opcode << endl;
 
@@ -162,7 +163,7 @@ int main(int argc, char* argv[]) {
 
 
             Uint32* pixels = (Uint32*)surface->pixels;
-            cycle(display_pixels);
+            run();
 
 
             // Scale the 64x32 CHIP-8 display up to the window surface: each
