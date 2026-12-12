@@ -1,3 +1,5 @@
+#pragma once
+
 inline constexpr int MEMORY_SIZE = 4096;
 inline constexpr int PROGRAM_START = 0x200;
 

@@ -11,7 +11,10 @@
 using namespace std;
 using Clock = chrono::steady_clock;
 
-uint8_t memory[MEMORY_SIZE]; 
+// uint8_t memory[MEMORY_SIZE]; 
+#include "memory.hpp"
+
+
 uint8_t V[16];
 
 uint16_t I;
@@ -44,6 +47,8 @@ instruction_args is_args = {
     I,
     stack,
     memory,
+    DT,
+    ST,
     display_pixels 
 };
 
@@ -101,47 +106,27 @@ void run_instruction() {
             set_i(is_args); return; 
         case 0xD000:
             display_sprite(is_args); return;
+        case 0xF000:
+            switch(opcode & 0x00FF) {
+                case 0x1E:
+                    add_i_vx(is_args); return;
+                case 0x29:
+                    set_i_sprite_loc(is_args); return;
+            }
+            return;
         default:
             cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
             
     }
-    
-    
-    // if ((opcode & 0xF000) == 0x1000) { // jump
-    //     jump(opcode & 0x0FFF, &PC);
-    //     return;
-    // } else if ((opcode & 0xF000) == 0x2000) { // call subroutine
-    //     call_subroutine(stack, &SP, &PC, opcode & 0x0FFF);
-    //     return;
-    // } else if ((opcode & 0xF000) == 0x6000) { // set Vx = kk
-    //     uint8_t x = (opcode >> 16) & 0xF;
-    //     printf("Set V[%d] = %d\n", x, opcode & 0x00FF);
-    //     V[x] = opcode & 0x00FF; 
-    //     PC += 2;
-    //     return;
-    // } else if ((opcode & 0xF000) == 0xA000) { // Set I = nnn
-    //     printf("Set I = %d\n", opcode & 0x0FFF);
-    //     I = opcode & 0x0FFF;
-    //     PC += 2;
-    //     return;
-    // } else if ((opcode & 0xF000) == 0xD000) { // display sprite
-    //     int x = V[(opcode >> 16) & 0xF];
-    //     int y = V[(opcode >> 8) & 0xF];
-    //     int n = opcode & 0x000F; 
-    //     display_sprite(pixels, x, y, memory, n, I); 
-    //     PC += 2;
-    //     return;
-    // }
-
-    
+   
     cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
 }
 
 void run() {
     run_instruction();
 
-    double elapsed = chrono::duration<double>(Clock::now() - DT_last).count();
-    if (DT > 0 && elapsed > (1.0/60.0)) {
+    auto now = Clock::now();
+    if (DT > 0 && now - DT_last >= chrono::duration<double>(1.0 / 60.0)) {
         DT_last = Clock::now();
         DT -= 1;
     }

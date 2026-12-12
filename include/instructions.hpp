@@ -17,6 +17,8 @@ struct instruction_args
     uint16_t &I;
     uint16_t *stack;
     uint8_t *memory;
+    uint8_t &DT;
+    uint8_t &ST;
     uint32_t *pixels;
 };
 
@@ -35,6 +37,9 @@ void xor_v(instruction_args &args);
 void add_v(instruction_args &args);
 void set_i(instruction_args &args);
 void display_sprite(instruction_args &args);
+void set_vx_to_dt(instruction_args &args);
+void add_i_vx(instruction_args &args);
+void set_i_sprite_loc(instruction_args &args);
 
 // void return_subroutine(uint16_t* stack, uint8_t* SP, uint16_t* PC);
 // void call_subroutine(uint16_t* stack, uint8_t* SP, uint16_t* PC, uint16_t location);

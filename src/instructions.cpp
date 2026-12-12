@@ -194,3 +194,33 @@ void display_sprite(instruction_args &args) {
     args.PC += 2;
 }
 
+// Fx07- LD Vx, DT
+void set_vx_to_dt(instruction_args &args) {
+    uint8_t x = (args.opcode >> 8) & 0xF;
+    args.V[x] = args.DT; 
+
+    args.PC += 2;
+}
+
+// Fx0A - LD Vx, K
+void store_key_in_vx(instruction_args &args) {
+
+}
+
+// Fx1E - ADD I, Vx
+void add_i_vx(instruction_args &args) {
+    uint8_t x = (args.opcode >> 8) & 0xF;
+    args.I = args.I + args.V[x];
+
+    args.PC += 2;
+}
+
+// Fx29 - LD F, Vx
+void set_i_sprite_loc(instruction_args &args) {
+    uint8_t x = (args.opcode >> 8) & 0xF;
+    uint16_t digit = args.V[x];
+    args.I = digit * 5;
+
+    args.PC += 2;
+}
+
