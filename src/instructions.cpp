@@ -10,7 +10,6 @@ using namespace std;
 
 // 00E0 - CLS
 void clear_display(instruction_args &args) {
-    cout << "clear_display" << endl;
     for (int i = 0; i < NUM_PIXELS; i++) {
         args.pixels[i] = 0xFF000000;
     }
@@ -19,26 +18,21 @@ void clear_display(instruction_args &args) {
 
 // 00EE - RET
 void return_subroutine(instruction_args &args) {
-    cout << "return_subroutine: " << endl;
-    args.PC = args.stack[args.SP]; 
     args.SP -= 1;
-    args.PC += 2;
+    args.PC = args.stack[args.SP]; 
 }
 
 // 1nnn - JP addr
 void jump(instruction_args &args) {
     uint16_t mem_addr = args.opcode & 0xFFF;
-
-    cout << "jump: " << showbase << hex << mem_addr << endl;
     args.PC = mem_addr;
 }
 
 // 2nnn - CALL addr
 void call_subroutine(instruction_args &args) {
     uint16_t location = args.opcode & 0x0FFF;
-    cout << "call_subroutine: " << showbase << hex << location << endl;
-    args.SP += 1;
     args.stack[args.SP] = args.PC;
+    args.SP += 1;
     args.PC = location;
 }
 
@@ -66,10 +60,10 @@ void not_skip_next(instruction_args &args) {
 
 // 5xy0 - SE Vx, Vy 
 void skip_if_cmp_v(instruction_args &args) {
-    uint8_t Vx = (args.opcode & 0x0F00) >> 8;
-    uint8_t Vy = (args.opcode & 0x00F0) >> 4;
+    uint8_t x = (args.opcode & 0x0F00) >> 8;
+    uint8_t y = (args.opcode & 0x00F0) >> 4;
 
-    if (Vx == Vy) {
+    if (args.V[x] == args.V[y]) {
         args.PC += 2;
     }
 
@@ -80,7 +74,6 @@ void skip_if_cmp_v(instruction_args &args) {
 // 6xkk - LD Vx, byte
 void set_vx(instruction_args &args) {
     uint8_t x = (args.opcode >> 8) & 0xF;
-    printf("Set V[%d] = %d\n", x, args.opcode & 0x00FF);
     args.V[x] = args.opcode & 0x00FF;
     args.PC += 2;
 }
@@ -89,6 +82,16 @@ void set_vx(instruction_args &args) {
 void add_to_vx(instruction_args &args) {
     uint8_t x = (args.opcode & 0x0F00) >> 8;
     args.V[x] = args.V[x] + (args.opcode & 0xFF);
+
+    args.PC += 2;
+}
+
+// 8xy0 - LD Vx, Vy
+void copy_vy_to_vx(instruction_args &args) {
+    uint8_t x = (args.opcode >> 8) & 0xF;
+    uint8_t y = (args.opcode >> 4) & 0xF;
+
+    args.V[x] = args.V[y];
 
     args.PC += 2;
 }
@@ -137,17 +140,58 @@ void add_v(instruction_args &args) {
 }
 
 // 8xy5 - SUB Vx, Vy
-// void add_v(instruction_args &args) {
-//     uint8_t x = (args.opcode & 0x0F00) >> 8;
-//     uint8_t y = (args.opcode & 0x00F0) >> 4;
+void sub_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 8;
+    uint8_t y = (args.opcode & 0x00F0) >> 4;
 
-//     uint16_t sum = args.V[x] + args.V[y];
-    
-//     args.V[x] = sum & 0xFF;
-//     args.V[15] = (sum > 0xFF) ? 1 : 0;
+    uint8_t Vx = args.V[x];
+    uint8_t Vy = args.V[y];
 
-//     args.PC += 2;
-// }
+    if (Vx > Vy) {
+        args.V[15] = 1;
+    } else {
+        args.V[15] = 0;
+    }
+
+    args.V[x] = (Vx - Vy) & 0xFF;
+
+    args.PC += 2;
+}
+
+// 8xy6 - SHR Vx {, Vy}
+void shift_right_vx(instruction_args &args) {
+    uint8_t x = (args.opcode & 0xF00) >> 8;  
+    args.V[15] = args.V[x] & 0xF;
+    args.V[x] = args.V[x] >> 1;
+    args.PC += 2;
+}
+
+// 8xy7 - SUBN Vx, Vy
+void reverse_sub_v(instruction_args &args) {
+    uint8_t x = (args.opcode & 0x0F00) >> 8;
+    uint8_t y = (args.opcode & 0x00F0) >> 4;
+
+    uint8_t Vx = args.V[x];
+    uint8_t Vy = args.V[y];
+
+    if (Vy > Vx) {
+        args.V[15] = 1;
+    } else {
+        args.V[15] = 0;
+    }
+
+    args.V[x] = (Vy - Vx) & 0xFF;
+
+    args.PC += 2;
+}
+
+// 8xyE - SHL Vx {, Vy}
+void shift_left_vx(instruction_args &args) {
+    uint8_t x = (args.opcode >> 0x0F00) >> 8;
+    args.V[15] =  args.V[x] & (0xF << 7);
+    args.V[x] = args.V[x] << 1;
+    args.PC += 2;
+}
 
 // 9xy0 - SNE Vx, Vy
 void skip_next_if_not_vx_vy(instruction_args &args) {
@@ -165,7 +209,6 @@ void skip_next_if_not_vx_vy(instruction_args &args) {
 
 // Annn - LD I, addr
 void set_i(instruction_args &args) {
-    printf("Set I = %d\n", args.opcode & 0x0FFF);
     args.I = args.opcode & 0x0FFF;
     args.PC += 2;
 }
@@ -183,11 +226,8 @@ void jump_to_location_plus(instruction_args &args) {
 
 // Dxyn - DRW, Vx, Vy, nibble
 // TODO:
-// still need to add Vx collision flag
 // wrapping and clipping 
 void display_sprite(instruction_args &args) {
-    cout << "display_sprite" << endl;
-
     int x = args.V[(args.opcode >> 8) & 0xF];
     int y = args.V[(args.opcode >> 4) & 0xF];
     int n = args.opcode & 0x000F;    

@@ -70,12 +70,12 @@ void run_instruction() {
 
     switch(opcode & 0xF000) {
         case 0x0000:
-            if (opcode == 0x00E0)
+            if (opcode == 0x00E0) {
                 clear_display(is_args);
-            else if (opcode == 0x00EE)
+            } else if (opcode == 0x00EE) {
                 return_subroutine(is_args);
-            return; 
-        
+            }
+            return;
         case 0x1000:
             jump(is_args); return;
         case 0x2000:
@@ -92,6 +92,8 @@ void run_instruction() {
             add_to_vx(is_args); return; 
         case 0x8000:
             switch(opcode & 0x000F) {
+                case 0:
+                    copy_vy_to_vx(is_args); return;
                 case 1:
                     or_v(is_args); return;           
                 case 2:
@@ -100,8 +102,18 @@ void run_instruction() {
                     xor_v(is_args); return;
                 case 4:
                     add_v(is_args); return;
+                case 5:
+                    sub_v(is_args); return;
+                case 6:
+                    shift_right_vx(is_args); return;
+                case 7:
+                    reverse_sub_v(is_args); return;
+                case 0xE:
+                    shift_left_vx(is_args); return;
+                default:
+                    cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
+                    return;
             }
-            return;
         case 0x9000:
             skip_next_if_not_vx_vy(is_args); return;
         case 0xA000:
@@ -114,14 +126,16 @@ void run_instruction() {
                     add_i_vx(is_args); return;
                 case 0x29:
                     set_i_sprite_loc(is_args); return;
+                default:
+                    cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
+                    return;
             }
-            return;
         default:
             cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
+            return;
             
     }
    
-    cout << "Opcode not implemented: " << showbase << hex << opcode << endl;
 }
 
 void run() {
