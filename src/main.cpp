@@ -8,17 +8,19 @@
 #include "config.hpp"
 #include "instructions.hpp"
 
+#include "memory.hpp"
+
 using namespace std;
 using Clock = chrono::steady_clock;
 
 // uint8_t memory[MEMORY_SIZE]; 
-#include "memory.hpp"
 
 
 uint8_t V[16];
 
 uint16_t I;
 uint16_t PC = PROGRAM_START;
+uint16_t last_PC = 0;
 uint8_t SP = 0;
 
 uint16_t stack[16];
@@ -152,6 +154,8 @@ void run() {
         DT_last = Clock::now();
         DT -= 1;
     }
+
+    PC += 2;
 }
 
 int main(int argc, char* argv[]) {
@@ -168,7 +172,6 @@ int main(int argc, char* argv[]) {
     streamsize bytes_read = program.gcount();
     long long program_size = (long long) bytes_read; 
     cout << "Program Bytes: " << program_size << endl;
-   
     
     SDL_Init(SDL_INIT_VIDEO);
     SDL_Window* window = SDL_CreateWindow("Chip 8", REAL_DISPLAY_WIDTH, REAL_DISPLAY_HEIGHT, 0);
@@ -179,6 +182,8 @@ int main(int argc, char* argv[]) {
     // use this later to  reduce the number of display updates
     bool update_display_flag = false;
 
+    bool run_next = false;
+
     while (PC < program_size + PROGRAM_START) {
         SDL_Surface* surface = SDL_GetWindowSurface(window);
         if (surface) {
@@ -188,7 +193,11 @@ int main(int argc, char* argv[]) {
 
 
             Uint32* pixels = (Uint32*)surface->pixels;
-            run();
+
+            if (run_next) {
+                run();
+                run_next=false;
+            }
 
 
             // Scale the 64x32 CHIP-8 display up to the window surface: each
@@ -229,6 +238,10 @@ int main(int argc, char* argv[]) {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 PC = program_size +PROGRAM_START + 1; 
+            } else if (event.type == SDL_EVENT_KEY_DOWN) {
+                if (event.key.key == SDLK_RETURN) {
+                    run_next = true;
+                }
             }
         }
     }
